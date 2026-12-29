@@ -6,6 +6,7 @@ local defaults = {
   variant = "night",
   italic_comments = true,
   palette = palette.base,
+  integrations = { blink = true, gitsigns = true, snacks = true },
 }
 local config = defaults
 
@@ -22,6 +23,11 @@ function M.setup(opts)
   vim.validate("variant", opts.variant, "string", true)
   vim.validate("italic_comments", opts.italic_comments, "boolean", true)
   vim.validate("palette", opts.palette, "table", true)
+  vim.validate("integrations", opts.integrations, "table", true)
+  for name, enabled in pairs(opts.integrations or {}) do
+    assert(defaults.integrations[name] ~= nil, "aurora: unknown integration " .. tostring(name))
+    vim.validate("integrations." .. name, enabled, "boolean")
+  end
   local variant = palette.variants[opts.variant or defaults.variant]
   assert(variant, "aurora: unknown variant " .. tostring(opts.variant))
   for role, color in pairs(opts.palette or {}) do

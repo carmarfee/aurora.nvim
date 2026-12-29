@@ -55,6 +55,27 @@ Each `setup` starts with `night` and italic comments, applies the chosen variant
 
 Aurora uses dark palettes only. Switching to Aurora from a light theme sets `background=dark`. Changing `background` while Aurora is active leaves the palette in place and lets Neovim adjust its fallback groups. Switching back to `dark` keeps your variant and overrides.
 
+## Third-party highlights
+
+Aurora defines optional plugin groups by name. Loading the theme never installs, loads or configures a third-party plugin. All three integrations default to `true`. To let a plugin supply its own defaults, turn off its integration and reload the scheme.
+
+```lua
+require("aurora").setup({ integrations = { blink = false } })
+vim.cmd("colorscheme aurora")
+```
+
+Each demo runs in its own session from the project root. The shortcuts below are local to the demos. Quit with `:qa!`.
+
+| Option and preview | Run | Try |
+| --- | --- | --- |
+| [`blink` · blink.cmp](docs/aurora-blink.png) | `nvim --clean -S examples/blink.lua` | Press `A`, type `rai`, then move with Ctrl-N/P. Watch the ghost text. Accept with Ctrl-Y or cancel with Ctrl-E. |
+| [`gitsigns` · gitsigns.nvim](docs/aurora-gitsigns.png) | `nvim --clean -S examples/gitsigns.lua` | Press `gp` to preview the edit. Use `[c` or `]c` to navigate, `gl` for line backgrounds and `gn` for number colors. Requires Git. The lab uses a temporary repository and makes no commits. |
+| [`snacks` · snacks.nvim](docs/aurora-snacks.png) | `nvim --clean -S examples/snacks.lua` | Press Tab to mark a file and preview the next. Enter closes the picker. Use a wide terminal for the side preview. |
+
+The demos look in `stdpath("data") .. "/lazy/"` for `blink.cmp`, `gitsigns.nvim` and `snacks.nvim`. For other locations set `AURORA_BLINK`, `AURORA_GITSIGNS` or `AURORA_SNACKS` to the absolute path of the corresponding checkout. The theme itself needs none of these paths.
+
+Both completion and picker matches link to `PmenuMatch`. Their current rows link to the background-only `Visual` group so matched letters keep their color. [Gitsigns](lua/aurora/integrations/gitsigns.lua) separates gutter symbols from line backgrounds and word-level edits. The [Snacks integration](lua/aurora/integrations/snacks.lua) also covers selected Dashboard, Indent, Input and Notifier groups.
+
 ## Explore the editor UI
 
 Run `nvim --clean -S examples/ui.lua` from the project root. This lab uses scratch copies of `rain.go`. It needs no plugins or language server.
@@ -116,6 +137,15 @@ Add the plugin root to `runtimepath` so Neovim can find both `colors/` and `lua/
 nvim --clean --headless -l tests/smoke.lua
 nvim --clean --headless -l tests/config.lua
 nvim --clean --headless -l tests/ui.lua
+nvim --clean --headless -l tests/integrations.lua
+```
+
+The tests above need no third-party plugins. With the checkouts used by the demos, the following tests exercise real plugin interactions, default highlights when an integration is disabled, and theme reloading. Tested with [blink.cmp v1.10.2](https://github.com/Saghen/blink.cmp/tree/v1.10.2), [gitsigns.nvim 8d82c24](https://github.com/lewis6991/gitsigns.nvim/tree/8d82c240f190fc33723d48c308ccc1ed8baad69d) and [snacks.nvim ad9ede6](https://github.com/folke/snacks.nvim/tree/ad9ede6a9cddf16cedbd31b8932d6dcdee9b716e).
+
+```sh
+nvim --clean --headless -l tests/blink.lua
+nvim --clean --headless -l tests/gitsigns.lua
+nvim --clean --headless -l tests/snacks.lua
 ```
 
 With all four parsers and matching queries, run `nvim --clean --headless -l tests/treesitter.lua` to test the captures, color toggle and an incremental edit.

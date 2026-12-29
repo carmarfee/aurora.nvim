@@ -69,6 +69,13 @@ function M.apply(config)
   hl("DiagnosticUnderlineHint", { sp = "string", undercurl = true })
   hl("ErrorMsg", { link = "DiagnosticError" })
   hl("WarningMsg", { link = "DiagnosticWarn" })
+
+  -- These are Aurora modules. Never load a third-party plugin to style it.
+  for name, enabled in pairs(config.integrations) do
+    if enabled then
+      require("aurora.integrations." .. name).apply(hl)
+    end
+  end
 end
 
 return M
