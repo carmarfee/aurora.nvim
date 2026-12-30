@@ -4,11 +4,15 @@ local M = {}
 
 local defaults = {
   variant = "night",
+  transparent = false,
+  bold = true,
+  italic = true,
   italic_comments = true,
   palette = palette.base,
   integrations = { blink = true, gitsigns = true, snacks = true },
+  highlights = {},
 }
-local config = defaults
+local scheme
 
 -- Build a fresh configuration. Only :colorscheme aurora changes the screen.
 function M.setup(opts)
@@ -21,7 +25,10 @@ function M.setup(opts)
   end
 
   vim.validate("variant", opts.variant, "string", true)
-  vim.validate("italic_comments", opts.italic_comments, "boolean", true)
+  for _, key in ipairs({ "transparent", "bold", "italic", "italic_comments" }) do
+    vim.validate(key, opts[key], "boolean", true)
+  end
+  vim.validate("highlights", opts.highlights, "table", true)
   vim.validate("palette", opts.palette, "table", true)
   vim.validate("integrations", opts.integrations, "table", true)
   for name, enabled in pairs(opts.integrations or {}) do
@@ -38,10 +45,15 @@ function M.setup(opts)
     )
   end
 
-  config = vim.tbl_deep_extend("force", defaults, { palette = variant }, opts)
+  local config = vim.tbl_deep_extend("force", defaults, { palette = variant }, opts)
+  -- Compile before replacing the last good settings. No editor state changes here.
+  scheme = highlights.build(config)
 end
 
 function M.load()
+  if not scheme then
+    M.setup()
+  end
   -- Nvim reloads the active scheme when 'background' changes. Forcing it
   -- back during that reload makes Nvim discard the scheme.
   if vim.g.colors_name ~= "aurora" then
@@ -49,7 +61,7 @@ function M.load()
   end
   vim.cmd("highlight clear")
   vim.g.colors_name = "aurora"
-  highlights.apply(config)
+  highlights.apply(scheme)
 end
 
 return M

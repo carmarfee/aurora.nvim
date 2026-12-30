@@ -53,4 +53,26 @@ local indexed = {
   diff_text = 60,
 }
 
-return { base = base, variants = variants, indexed = indexed }
+-- Approximate literal RGB overrides with the xterm cube and grayscale ramp.
+-- Indexes 0-15 are defined by the user's terminal, so don't guess those.
+local function nearest(hex)
+  local r, g, b = tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
+  local best, distance = nil, math.huge
+  local function consider(i, red, green, blue)
+    local d = (red - r) ^ 2 + (green - g) ^ 2 + (blue - b) ^ 2
+    if d < distance then
+      best, distance = i, d
+    end
+  end
+  local steps = { 0, 95, 135, 175, 215, 255 }
+  for n = 0, 215 do
+    consider(16 + n, steps[math.floor(n / 36) + 1], steps[math.floor(n / 6) % 6 + 1], steps[n % 6 + 1])
+  end
+  for n = 0, 23 do
+    local gray = 8 + n * 10
+    consider(232 + n, gray, gray, gray)
+  end
+  return best
+end
+
+return { base = base, variants = variants, indexed = indexed, nearest = nearest }

@@ -49,11 +49,53 @@ require("aurora").setup({
 vim.cmd("colorscheme aurora")
 ```
 
-Each `setup` starts with `night` and italic comments, applies the chosen variant, then merges your RGB overrides. Here the canvas and status bar come from `deep`, and only the cursor line uses the custom color. Use any [base palette key](lua/aurora/palette.lua) with a `#RRGGBB` value. All variants and overrides share the same 256-color fallback. Unknown keys or invalid colors raise an error and leave the previous configuration intact.
+Each `setup` starts from the defaults, applies the chosen variant, then merges your palette overrides. Here the canvas and status bar come from `deep`, and only the cursor line uses the custom color. Use any [base palette key](lua/aurora/palette.lua) with a `#RRGGBB` value. Palette roles keep their assigned 256-color indexes across variants and RGB changes. Unknown options or invalid colors raise an error and leave the previous configuration intact.
 
 `setup` saves settings for this session. Run `:colorscheme aurora` to apply them or reapply them after switching themes. To restore defaults, run `:lua require("aurora").setup()` followed by `:colorscheme aurora`.
 
 Aurora uses dark palettes only. Switching to Aurora from a light theme sets `background=dark`. Changing `background` while Aurora is active leaves the palette in place and lets Neovim adjust its fallback groups. Switching back to `dark` keeps your variant and overrides.
+
+## Customize the background and text
+
+Run `nvim --clean -S examples/customize.lua` from the project root. Try `o` to compare the declaration and call of `track` and the three match samples. Toggle `t` for transparency, `b` for bold and `i` for italics. Press `r` to reset or `:qa!` to exit. These mappings only exist in the read-only demo buffer. Its labels and marked ranges use real highlight groups with no required parsers or plugins.
+
+![Aurora with per-group overrides enabled](docs/aurora-customize.png)
+
+| Option | Default | Scope |
+| --- | --- | --- |
+| `transparent` | `false` | Let the terminal paint the canvas and unused tab strip. Selection, cursor line, diffs, floats and status bars keep their backgrounds. Window opacity is a terminal setting. |
+| `bold` | `true` | Allow Aurora's bold styles, including declarations and matches. |
+| `italic` | `true` | Allow Aurora's italic styles, including hints and parameters. |
+| `italic_comments` | `true` | Allow italic comments when `italic` is enabled. |
+| `highlights` | `{}` | Apply per-group overrides last, including explicit exceptions to the switches. |
+
+```lua
+require("aurora").setup({
+  transparent = true,
+  bold = false,
+  italic = false,
+  highlights = {
+    Comment = { fg = "string", italic = true },
+    ["@function"] = { bold = true },
+    ["@function.call"] = { fg = "#FFBD86", underline = true },
+    PmenuMatch = { fg = "number" },
+    BlinkCmpLabelMatch = { fg = "type", underline = true },
+    AuroraBadge = { fg = "bg", bg = "string", bold = true },
+    MyLabel = { link = "AuroraBadge" },
+  },
+})
+vim.cmd("colorscheme aurora")
+```
+
+### How overrides work
+
+Use `palette` to change all uses of a color role. Use `highlights` to change one group. Aurora builds its native and enabled plugin styles, applies the background and typography switches, then applies your overrides. A new group takes effect wherever you use its name, for example in a status line with `%#AuroraBadge# AURORA %*`.
+
+- A partial override keeps the other attributes of an Aurora group. Set `bold = false` to remove just the weight, `bg = "NONE"` to remove the background, or `GroupName = {}` to clear the definition.
+- A link such as `MyLabel = { link = "AuroraBadge" }` follows its target live. A style override on an existing link copies the target's final Aurora style, applies your changes and detaches that group. In the example above Snacks follows `PmenuMatch` while Blink gets its own color and underline. Groups outside Aurora start from an empty style.
+- `fg`, `bg` and `sp` accept a palette role, `#RRGGBB` or `"NONE"`. Literal RGB foregrounds and backgrounds use the closest xterm cube or gray color in 256-color mode. Set `ctermfg` or `ctermbg` to an integer from 0 to 255 for an exact index.
+- Boolean attributes include `bold`, `italic`, `underline`, `undercurl`, `underdouble`, `underdotted`, `underdashed`, `strikethrough`, `reverse`, `standout` and `nocombine`. Rendering depends on the terminal and font.
+- Group names are case-insensitive. Duplicate names, circular links within the configured groups and mixing `link` with other attributes are rejected during `setup`.
 
 ## Third-party highlights
 
@@ -136,6 +178,7 @@ Add the plugin root to `runtimepath` so Neovim can find both `colors/` and `lua/
 ```sh
 nvim --clean --headless -l tests/smoke.lua
 nvim --clean --headless -l tests/config.lua
+nvim --clean --headless -l tests/customize.lua
 nvim --clean --headless -l tests/ui.lua
 nvim --clean --headless -l tests/integrations.lua
 ```

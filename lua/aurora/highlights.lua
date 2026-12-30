@@ -1,24 +1,19 @@
-local indexed = require("aurora.palette").indexed
+local palette = require("aurora.palette")
+local overrides = require("aurora.overrides")
 local ui = require("aurora.ui")
 local M = {}
 
-function M.apply(config)
-  local colors = config.palette
-  local backgrounds = indexed
-  if vim.g.aurora_terminal_profile == true then
-    -- The optional macOS profile paints the canvas and defines ANSI 0 and 8.
-    backgrounds = vim.tbl_extend("force", indexed, { bar = 0, line = 8 })
-    backgrounds.bg = nil
-  end
-
-  -- Resolve the same role for RGB and 256-color terminals before calling Nvim.
+-- Collect the theme's own styles first so a setup error never clears the screen.
+function M.build(config)
+  local groups = {}
   local function hl(name, style)
-    style.ctermfg = indexed[style.fg]
-    style.ctermbg = backgrounds[style.bg]
-    style.fg = colors[style.fg]
-    style.bg = colors[style.bg]
-    style.sp = colors[style.sp]
-    vim.api.nvim_set_hl(0, name, style)
+    if not config.bold then
+      style.bold = nil
+    end
+    if not config.italic then
+      style.italic = nil
+    end
+    groups[name] = style
   end
 
   ui.apply(hl)
@@ -52,6 +47,9 @@ function M.apply(config)
   hl("@function.call", { link = "Function" })
   hl("@function.method.call", { link = "@function.call" })
   hl("goFunctionCall", { link = "Function" })
+  -- Neovim restores these two styles on :highlight clear.
+  hl("@markup.strong", { bold = true })
+  hl("@markup.italic", { italic = true })
 
   -- Go semantic tokens. A reference to a function is not its definition.
   hl("@lsp.type.function.go", { link = "Function" })
@@ -74,6 +72,55 @@ function M.apply(config)
   for name, enabled in pairs(config.integrations) do
     if enabled then
       require("aurora.integrations." .. name).apply(hl)
+    end
+  end
+
+  if config.transparent then
+    groups.Normal.bg = nil
+    groups.TabLineFill.bg = nil
+  end
+  overrides.apply(groups, config.highlights)
+  return { groups = groups, colors = config.palette }
+end
+
+function M.apply(scheme)
+  local indexed = palette.indexed
+  local backgrounds = indexed
+  if vim.g.aurora_terminal_profile == true then
+    -- The optional macOS profile paints the canvas and defines ANSI 0 and 8.
+    backgrounds = vim.tbl_extend("force", indexed, { bar = 0, line = 8 })
+    backgrounds.bg = nil
+  end
+
+  local function color(value, indexes)
+    if not value or value == "NONE" then
+      return nil
+    end
+    if scheme.colors[value] then
+      return scheme.colors[value], indexes and indexes[value]
+    end
+    return value, indexes and palette.nearest(value)
+  end
+
+  -- Keep the saved roles intact across reloads and terminal profile changes.
+  local function paint(name, source)
+    if source.link then
+      vim.api.nvim_set_hl(0, name, source)
+      return
+    end
+    local style = vim.tbl_extend("force", {}, source)
+    local fg, ctermfg = color(source.fg, indexed)
+    local bg, ctermbg = color(source.bg, backgrounds)
+    style.fg, style.bg, style.sp = fg, bg, color(source.sp)
+    style.ctermfg = source.ctermfg or ctermfg
+    style.ctermbg = source.ctermbg or ctermbg
+    vim.api.nvim_set_hl(0, name, style)
+  end
+
+  paint("Normal", scheme.groups.Normal)
+  for name, style in pairs(scheme.groups) do
+    if name ~= "Normal" then
+      paint(name, style)
     end
   end
 end
