@@ -173,6 +173,16 @@ The theme leaves line numbers, cursor line, status line layout and language-spec
 
 Add the plugin root to `runtimepath` so Neovim can find both `colors/` and `lua/`. The [entry point](colors/aurora.lua) calls [the module's load function](lua/aurora/init.lua) on every load. [Highlight rules](lua/aurora/highlights.lua) use palette roles such as `func` and `line`. When editing the Lua modules themselves, restart the clean preview to avoid cached modules.
 
+## Measure theme loading
+
+From this checkout, run `nvim --clean --headless -l bench/run.lua 30`. Replace `30` with the number of samples per case. Append `--json` to get raw samples in milliseconds. The benchmark requires no optional plugins.
+
+The [driver](bench/run.lua) rotates case order and starts fresh Neovim processes. The [worker](bench/worker.lua) times the theme command during startup with `-c`. Process launch, UI rendering and the user's configuration are outside the timer. The OS file cache may be warm. For repeated loads, it discards eight warm-ups before collecting one sample per process.
+
+Compare `First :colorscheme aurora` with the disk hit **and** miss rows. For repeated loads, compare the ordinary command with prepared styles. Both still clear the old scheme and apply all groups. The separate require, setup and paint rows time an explicit setup path. Their individual medians need not add up to the median total.
+
+The [MessagePack prototype](bench/cache.lua) only handles Aurora's default configuration in isolated benchmark processes. It checks the recorded source files and executable, then replays saved highlight definitions. The driver verifies links and resolved styles before sampling and removes its temporary files on exit. Aurora itself keeps the built scheme in memory and does not install a disk cache.
+
 ## Test
 
 ```sh
